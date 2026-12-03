@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chessora v0.3</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#262421;--panel:#21201e;--panel2:#302e2b;--text:#eee;--muted:#aaa;
+  --accent:#a8ce74;--accent2:#81b64c;--gold:#e2be6d;
+  --light:#ebecd0;--dark:#779556;--highlight:#f5d26a;--target:#4f9142aa;
+}
+body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1140px;margin:auto;display:grid;grid-template-columns:minmax(0,660px) minmax(280px,1fr);gap:20px;padding:18px;background:var(--panel2)}
+.game{min-width:0}
+small{color:var(--muted)}
+h1{margin:8px 0 12px;color:var(--accent);letter-spacing:3px}
+h2{font-size:19px;margin:10px 0}
+aside{background:var(--panel);padding:18px;border-radius:14px;align-self:start;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.player{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
+.player strong{font-size:27px;font-variant-numeric:tabular-nums;background:#191919;padding:5px 14px;border-radius:6px}
+.player strong.active{background:#eee;color:#222}
+#status{padding:10px 0;min-height:46px;font-weight:600}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+button,select,input{font:inherit;background:#403d39;border:1px solid #555;color:white;border-radius:9px}
+button{padding:10px 12px;cursor:pointer}
+button:hover{filter:brightness(1.05)}
+button:disabled{opacity:.4;cursor:not-allowed}
+select,input{padding:10px;width:100%}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0;font-size:13px}
+input{max-width:110px;background:#393632}
+#start{background:var(--accent2);color:#fff;font-weight:800;font-size:21px;padding:13px;width:100%}
+#presets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#presets button{font-size:13px;padding:9px 3px}
+#history{white-space:pre-wrap;overflow:auto;max-height:140px;color:#c8c8c8;background:#1b1b1b;border-radius:10px;padding:10px;border:1px solid #333}
+.muted{font-size:12px;color:var(--muted);line-height:1.45}
+footer{grid-column:1/-1;font-size:12px;color:#aaa;margin-top:4px}
+#board{display:grid;grid-template-columns:repeat(8,1fr);border:0;border-radius:4px;overflow:hidden;aspect-ratio:1;box-shadow:0 12px 28px rgba(0,0,0,.35)}
+#board button{position:relative;border:0;border-radius:0;aspect-ratio:1;padding:0;display:grid;place-items:center;line-height:1;cursor:pointer;min-width:0;transition:transform .08s ease, filter .08s ease;background:transparent}
+#board button:hover{filter:brightness(1.05)}
+.light{background:var(--light)}
+.dark{background:var(--dark)}
+.selected{box-shadow:inset 0 0 0 4px var(--highlight)}
+.lastmove{box-shadow:inset 0 0 0 9999px rgba(255,215,0,.16)}
+.target::after{content:'';position:absolute;width:24%;aspect-ratio:1;border-radius:999px;background:var(--target);pointer-events:none}
+.target.capture::after{width:88%;background:none;border:4px solid var(--target)}
+.coord{position:absolute;bottom:2px;right:3px;font:10px system-ui;color:#0007;pointer-events:none}
+.piece{display:inline-flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:clamp(28px,8.3vw,64px);user-select:none;transition:transform .12s ease, filter .12s ease}
+#board button:hover .piece{transform:scale(1.04)}
+.piece.whitePiece{color:#faf7ef}
+.piece.blackPiece{color:#1a1a1a}
+/* Piece sets */
+.piece.royal.whitePiece{color:#fff7d6;text-shadow:0 1px 0 #fff,0 2px 0 #d3b464,0 4px 8px rgba(0,0,0,.45),0 0 18px rgba(255,227,152,.16)}
+.piece.royal.blackPiece{color:#232323;text-shadow:0 1px 0 #6c6c6c,0 2px 0 #000,0 4px 8px rgba(0,0,0,.45),0 0 10px rgba(255,210,120,.08)}
+.piece.marble.whitePiece{color:#ffffff;text-shadow:0 1px 0 #dce7ef,0 2px 0 #bfcbd5,0 4px 10px rgba(0,0,0,.35)}
+.piece.marble.blackPiece{color:#203244;text-shadow:0 1px 0 #6d8699,0 3px 8px rgba(0,0,0,.35)}
+.piece.neon.whitePiece{color:#f7f4ff;text-shadow:0 0 6px rgba(180,245,255,.7),0 0 18px rgba(111,226,255,.7),0 3px 10px rgba(0,0,0,.35)}
+.piece.neon.blackPiece{color:#1a1625;text-shadow:0 0 5px rgba(255,111,232,.75),0 0 16px rgba(255,111,232,.68),0 3px 10px rgba(0,0,0,.35)}
+.piece.minimal.whitePiece{color:#f8f8f8;text-shadow:0 1px 3px rgba(0,0,0,.18)}
+.piece.minimal.blackPiece{color:#202020;text-shadow:0 1px 3px rgba(255,255,255,.15)}
+#stats p{margin:.4rem 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dialog{background:#25252c;color:white;border:1px solid #b58a48;border-radius:12px;padding:16px 18px}
+dialog button{margin:4px}
+#choices{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+#choices button{font-size:28px;min-width:56px}
+@media(max-width:760px){main{display:flex;flex-direction:column;padding:10px}aside{width:100%}.piece{font-size:10vw}}
+</style>
+</head>
+<body>
+<main>
+  <section class="game">
+    <small>PLAY · THINK · WIN</small>
+    <h1>CHESSORA</h1>
+    <div class="bar">
+      <select id="mode">
+        <option value="ai">Против компьютера</option>
+        <option value="local">Вдвоём на одном устройстве</option>
+      </select>
+      <select id="level">
+        <option value="1">Легко</option>
+        <option value="2" selected>Средне</option>
+        <option value="3">Сложнее</option>
+      </select>
+    </div>
+    <div class="player"><span>♟ Соперник</span><strong id="blackClock">10:00</strong></div>
+    <div id="status" role="status">Загрузка шахматного движка…</div>
+    <div id="board" aria-label="Шахматная доска"></div>
+    <div class="player"><span>♙ Вы / Белые</span><strong id="whiteClock">10:00</strong></div>
+    <div class="bar">
+      <button id="reset">Новая партия</button>
+      <button id="undo">Назад</button>
+      <button id="flip">Перевернуть</button>
+    </div>
+    <div id="history"></div>
+  </section>
+
+  <aside>
+    <h2>Новая партия</h2>
+    <div id="presets"></div>
+    <label>Минуты <input id="minutes" type="number" min="1" max="180" value="10"></label>
+    <label>Добавление, сек <input id="increment" type="number" min="0" max="60" value="0"></label>
+    <button id="start">Играть</button>
+    <div class="bar" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button id="resign">Сдаться</button>
+      <button id="draw">Ничья</button>
+      <button id="pgn">Копировать PGN</button>
+      <button id="newTheme">Случайная тема</button>
+    </div>
+
+    <h2>Оформление</h2>
+    <div class="grid2">
+      <div>
+        <label style="display:block">Тема доски</label>
+        <select id="theme">
+          <option value="green">Green</option>
+          <option value="wood">Wood</option>
+          <option value="blue">Blue</option>
+          <option value="obsidian">Obsidian</option>
+        </select>
+      </div>
+      <div>
+        <label style="display:block">Набор фигур</label>
+        <select id="pieceSet">
+          <option value="royal">Royal Gold</option>
+          <option value="marble">Marble</option>
+          <option value="neon">Neon</option>
+          <option value="minimal">Minimal</option>
+        </select>
+      </div>
+    </div>
+    <p class="muted">Теперь набор фигур можно переключать прямо в интерфейсе. Это не настоящий 3D-рендер, а красивые стилизованные наборы фигур на основе символов, чтобы MVP оставался быстрым и лёгким.</p>
+
+    <h2>Личная статистика</h2>
+    <div id="stats"></div>
+    <p class="muted">Тренировочный Elo против компьютера. Не сетевой рейтинг.</p>
+
+    <h2>Онлайн</h2>
+    <p class="muted">Матчмейкинг, друзья, турниры, Daily Chess, глобальные рейтинги и серверный профиль пока не подключены — это следующий этап.</p>
+  </aside>
+
+  <dialog id="promotion">
+    <p>Выберите фигуру</p>
+    <div id="choices"></div>
+    <button id="cancel">Отмена</button>
+  </dialog>
+
+  <footer>Chessora · v0.3 · Сменные наборы фигур и улучшенный визуальный стиль.</footer>
+</main>
+
+<script type="module">
+import {Chess} from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
+
+const $=id=>document.getElementById(id);
+const boardEl=$('board');
+const game=new Chess();
+const unicode={
+  w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},
+  b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}
+};
+let selected=null, flipped=false, busy=false, epoch=0, pending=null;
+let clock={w:600000,b:600000}, last=performance.now(), running=false, result='', inc=0, category='Rapid', rated=false;
+let lastMoveSquares=[];
+
+const defaults=()=>Object.fromEntries(['Bullet','Blitz','Rapid'].map(k=>[k,{r:1200,n:0,w:0,d:0,l:0}]));
+let stats=defaults();
+try{stats=JSON.parse(localStorage.getItem('chessora-training-v3'))||stats}catch{}
+
+const themes={
+  green:['#ebecd0','#779556'],
+  wood:['#ecd8af','#a67c52'],
+  blue:['#dce8ee','#6591ad'],
+  obsidian:['#d7d2cb','#4a4d57']
+};
+
+function applyTheme(name){
+  const colors=themes[name]||themes.green;
+  document.documentElement.style.setProperty('--light',colors[0]);
+  document.documentElement.style.setProperty('--dark',colors[1]);
+  localStorage.setItem('chessora-theme',name);
+}
+function pieceSet(){return $('pieceSet').value;}
+function savePieceSet(){localStorage.setItem('chessora-pieceSet', pieceSet());}
+function pieceMarkup(p){
+  const span=document.createElement('span');
+  span.className=`piece ${pieceSet()} ${p.color==='w'?'whitePiece':'blackPiece'}`;
+  span.textContent=unicode[p.color][p.type];
+  return span;
+}
+
+function currentStatus(){
+  if(result) return result;
+  if(game.isCheckmate()) return 'Мат. Победа: '+(game.turn()==='w'?'чёрные':'белые');
+  if(game.isDraw()) return 'Ничья';
+  return (game.turn()==='w'?'Ход белых':'Ход чёрных') + (game.isCheck()?' · Шах':'') + (busy?' · Компьютер думает…':'');
+}
+
+function render(){
+  boardEl.replaceChildren();
+  const targets=selected?game.moves({square:selected,verbose:true}):[];
+  for(let i=0;i<64;i++){
+    let n=flipped?63-i:i;
+    let r=Math.floor(n/8), c=n%8;
+    let s='abcdefgh'[c]+(8-r);
+    let p=game.get(s);
+    const b=document.createElement('button');
+    let cls=[(r+c)%2?'dark':'light'];
+    if(s===selected) cls.push('selected');
+    if(lastMoveSquares.includes(s)) cls.push('lastmove');
+    if(targets.some(m=>m.to===s)) cls.push('target'+(p?' capture':''));
+    b.className=cls.join(' ');
+    b.setAttribute('aria-label',s+(p?` ${p.color}${p.type}`:''));
+    b.onclick=()=>click(s);
+    if(p) b.append(pieceMarkup(p));
+    if(i%8===0||i>=56){
+      let label=document.createElement('span');
+      label.className='coord';
+      label.textContent=(i%8===0?s[1]:'')+(i>=56?s[0]:'');
+      b.append(label);
+    }
+    boardEl.append(b);
+  }
+  $('status').textContent=currentStatus();
+  $('history').textContent=game.history().map((m,i)=>(i%2===0?`${i/2+1}. `:'')+m).join(' ');
+  $('undo').disabled=!game.history().length;
+  $('level').disabled=$('mode').value==='local';
+}
+
+function click(s){
+  if(result||busy||game.isGameOver()||($('mode').value==='ai'&&game.turn()==='b')) return;
+  let p=game.get(s);
+  if(p&&p.color===game.turn()){
+    selected=selected===s?null:s; render(); return;
+  }
+  if(!selected) return;
+  let moves=game.moves({square:selected,verbose:true}).filter(m=>m.to===s);
+  if(!moves.length){ selected=null; render(); return; }
+  if(moves.length>1){
+    pending=moves; $('choices').replaceChildren();
+    for(let m of moves){
+      let b=document.createElement('button');
+      const piece=document.createElement('span');
+      piece.className=`piece ${pieceSet()} whitePiece`;
+      piece.style.fontSize='32px';
+      piece.textContent=unicode.w[m.promotion];
+      b.append(piece);
+      b.onclick=()=>{$('promotion').close(); pending=null; play(m)};
+      $('choices').append(b);
+    }
+    $('promotion').showModal();
+    return;
+  }
+  play(moves[0]);
+}
+
+function tick(){
+  let now=performance.now();
+  if(running&&!result){
+    let c=game.turn();
+    clock[c]-=now-last;
+    if(clock[c]<=0){
+      clock[c]=0;
+      let opp=c==='w'?'b':'w';
+      let material=game.board().flat().filter(p=>p&&p.color===opp&&p.type!=='k');
+      finish(material.length?opp:null, material.length ? 'Время истекло. Победа: '+(opp==='w'?'белые':'чёрные') : 'Ничья: время и голый король');
+    }
+  }
+  last=now;
+  displayClock();
+}
+
+function play(m){
+  if(result) return;
+  tick();
+  if(result) return;
+  let color=game.turn();
+  game.move({from:m.from,to:m.to,promotion:m.promotion});
+  lastMoveSquares=[m.from,m.to];
+  selected=null;
+  afterMove(color);
+  render();
+  ai();
+}
+
+const values={p:100,n:320,b:330,r:500,q:900,k:0};
+function evaluate(){
+  let v=0;
+  for(let row of game.board()) for(let p of row) if(p){
+    let c='abcdefgh'.indexOf(p.square[0]), r=Number(p.square[1])-1;
+    let bonus=p.type==='k'?0:Math.round(10-2*(Math.abs(c-3.5)+Math.abs(r-3.5)));
+    v+=(p.color==='b'?1:-1)*(values[p.type]+bonus);
+  }
+  return v;
+}
+function search(d,a,b){
+  if(game.isCheckmate()) return game.turn()==='b'?-100000-d:100000+d;
+  if(game.isDraw()) return 0;
+  if(!d) return evaluate();
+  let max=game.turn()==='b',v=max?-Infinity:Infinity;
+  for(let m of game.moves({verbose:true}).sort((x,y)=>Number(!!y.captured)-Number(!!x.captured))){
+    game.move(m);
+    let score=search(d-1,a,b);
+    game.undo();
+    if(max){v=Math.max(v,score);a=Math.max(a,v)}else{v=Math.min(v,score);b=Math.min(b,v)}
+    if(b<=a) break;
+  }
+  return v;
+}
+function ai(){
+  if($('mode').value!=='ai'||game.turn()!=='b'||game.isGameOver()) return;
+  busy=true; render();
+  let id=++epoch;
+  setTimeout(()=>{
+    if(id!==epoch||result) return;
+    let moves=game.moves({verbose:true}), depth=Number($('level').value), best=-Infinity, choice=moves[0];
+    for(let m of moves){
+      game.move(m);
+      let score=search(depth-1,-Infinity,Infinity)+(depth===1?Math.random()*100:Math.random()*0.01);
+      game.undo();
+      if(score>best){best=score; choice=m;}
+    }
+    tick();
+    if(choice&&!result){
+      game.move(choice);
+      lastMoveSquares=[choice.from,choice.to];
+      afterMove('b');
+    }
+    busy=false; render();
+  },100);
+}
+
+function stop(){
+  epoch++; busy=false; selected=null; pending=null;
+  if($('promotion').open) $('promotion').close();
+}
+function displayClock(){
+  for(const c of ['w','b']){
+    const e=$(c==='w'?'whiteClock':'blackClock');
+    const s=Math.ceil(Math.max(0,clock[c])/1000);
+    e.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+    e.classList.toggle('active',running&&game.turn()===c);
+  }
+}
+function showStats(){
+  $('stats').replaceChildren();
+  for(const [k,s] of Object.entries(stats)){
+    let d=document.createElement('p');
+    d.textContent=`${k}: ${s.r} · ${s.n} партий · ${s.w}/${s.d}/${s.l}`;
+    $('stats').append(d);
+  }
+}
+function finish(winner,reason){
+  if(result) return;
+  running=false; result=reason; stop();
+  if(rated){
+    let s=stats[category], score=winner==='w'?1:winner==='b'?0:0.5, op=800+400*(Number($('level').value)-1);
+    s.r=Math.max(100,Math.round(s.r+32*(score-1/(1+10**((op-s.r)/400)))));
+    s.n++; s[score===1?'w':score===0?'l':'d']++;
+    try{localStorage.setItem('chessora-training-v3',JSON.stringify(stats))}catch{}
+    showStats();
+  }
+  render();
+}
+function afterMove(c){
+  clock[c]+=inc;
+  last=performance.now();
+  if(game.isCheckmate()) finish(c,'Мат. Победа: '+(c==='w'?'белые':'чёрные'));
+  else if(game.isDraw()) finish(null,'Ничья');
+  displayClock();
+}
+function newGame(start=false){
+  stop(); game.reset(); result=''; running=start;
+  let min=Math.max(1,Math.min(180,Number($('minutes').value)||10));
+  let i=Math.max(0,Math.min(60,Number($('increment').value)||0));
+  inc=i*1000; clock={w:min*60000,b:min*60000};
+  category=min+i*40/60<3?'Bullet':min+i*40/60<10?'Blitz':'Rapid';
+  rated=start&&$('mode').value==='ai';
+  last=performance.now();
+  lastMoveSquares=[];
+  render(); displayClock();
+}
+
+for(const [m,i] of [[1,0],[1,1],[2,1],[3,0],[3,2],[5,0],[5,5],[10,0],[15,10],[30,0],[30,20]]){
+  let b=document.createElement('button');
+  b.textContent=`${m} + ${i}`;
+  b.onclick=()=>{$('minutes').value=m; $('increment').value=i};
+  $('presets').append(b);
+}
+
+$('cancel').onclick=()=>{$('promotion').close(); pending=null; selected=null; render()};
+$('reset').onclick=()=>newGame();
+$('mode').onchange=()=>newGame();
+$('undo').onclick=()=>{if(result||running) return; stop(); game.undo(); if($('mode').value==='ai'&&game.turn()==='b') game.undo(); lastMoveSquares=[]; render();};
+$('flip').onclick=()=>{flipped=!flipped; render();};
+$('start').onclick=()=>newGame(true);
+$('resign').onclick=()=>{if(!result&&game.history().length){let loser=$('mode').value==='ai'?'w':game.turn(); finish(loser==='w'?'b':'w','Сдача партии')}};
+$('draw').onclick=()=>{if($('mode').value==='local'&&!result&&game.history().length&&confirm('Оба игрока согласны на ничью?')) finish(null,'Ничья по соглашению');};
+$('pgn').onclick=async()=>{try{await navigator.clipboard.writeText(game.pgn()); alert('PGN скопирован')}catch{prompt('PGN',game.pgn())}};
+$('theme').onchange=()=>applyTheme($('theme').value);
+$('pieceSet').onchange=()=>{savePieceSet(); render();};
+$('newTheme').onclick=()=>{
+  const themeKeys=Object.keys(themes), sets=['royal','marble','neon','minimal'];
+  const t=themeKeys[Math.floor(Math.random()*themeKeys.length)];
+  const s=sets[Math.floor(Math.random()*sets.length)];
+  $('theme').value=t; $('pieceSet').value=s; applyTheme(t); savePieceSet(); render();
+};
+$('level').onchange=()=>newGame();
+
+const savedTheme=localStorage.getItem('chessora-theme')||'green';
+const savedSet=localStorage.getItem('chessora-pieceSet')||'royal';
+$('theme').value=savedTheme; $('pieceSet').value=savedSet;
+applyTheme(savedTheme); savePieceSet();
+showStats(); newGame();
+setInterval(tick,100);
+</script>
+<script>
+setTimeout(()=>{
+  if(!document.querySelector('#board button')){
+    document.getElementById('status').textContent='Не удалось загрузить движок. Проверьте интернет и перезагрузите страницу.';
+  }
+},8000);
+</script>
+</body>
+</html>
